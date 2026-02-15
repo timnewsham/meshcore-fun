@@ -17,6 +17,13 @@ PUBLIC = 0
 class Error(Exception):
     pass
 
+logf = open("log.txt", "a")
+
+def log(s):
+    logf.write(s + "\n")
+    logf.flush()
+    print(s)
+
 async def cmd(f, *args, **kw):
     result = await f(*args, **kw)
     if result.type == EventType.ERROR:
@@ -59,8 +66,8 @@ async def ping_contact(mc, contact):
         "snrs": snrs,
         "gps": gps,
     }
-    print("json", json.dumps(dat))
-    print(f"{time.ctime(now)}: {gps} ping {name}: {snrs}")
+    log(f"json {json.dumps(dat)}")
+    log(f"{time.ctime(now)}: {gps} ping {name}: {snrs}")
 
     if snrs:
         await mc.commands.send_chan_msg(PUBLIC, f"{time.ctime(now)}: {gps} ping {name}: {snrs}")
@@ -68,18 +75,18 @@ async def ping_contact(mc, contact):
 POLL_TIME = 60.0
 
 async def monitor_contacts(mc, dt=POLL_TIME):
-    print("start monitoring contacts")
+    log("start monitoring contacts")
     while True:
         r = await cmd(mc.commands.get_contacts)
         for contact in r.values():
             await ping_contact(mc, contact)
-        print()
+        log("")
         await asyncio.sleep(dt)
-    print("done monitoring contacts")
+    log("done monitoring contacts")
 
 async def on_msg(event):
     msg = event.payload
-    print(f"Channel {msg['channel_idx']}: {msg['text']}")
+    log(f"Channel {msg['channel_idx']}: {msg['text']}")
 
 async def main():
     # connect to device and monitor messages while running...
@@ -95,6 +102,6 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("\nExited cleanly")
+        log("\nExited cleanly")
     except Exception as e:
-        print(f"Error: {e}")
+        log(f"Error: {e}")
